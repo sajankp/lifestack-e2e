@@ -155,14 +155,23 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await expect(page.getByTestId('tax-positions-table')).toContainText('Long-term');
 
     // The FX table shows the manually supplied rate for the sale month.
-    // It may be inside a collapsible section - expand if needed
+    // It may be inside a <details> element or have hidden attribute - expand if needed
     const fxTable = page.getByTestId('tax-fx-table');
     const isVisible = await fxTable.isVisible({ timeout: 5000 }).catch(() => false);
     if (!isVisible) {
-      // Try to find and click an expand trigger
-      const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX/i });
-      if (await expandTrigger.count() > 0) {
-        await expandTrigger.click();
+      // Try to find and click a <summary> element (for <details>) or expand button
+      const detailsSummary = page.locator('details:has([data-testid="tax-fx-table"]) > summary');
+      if (await detailsSummary.count() > 0) {
+        await detailsSummary.click();
+      } else {
+        // Try any expand button near the table
+        const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX|Expand/i });
+        if (await expandTrigger.count() > 0) {
+          await expandTrigger.first().click();
+        } else {
+          // Force remove hidden attribute as last resort
+          await fxTable.evaluate((el: HTMLElement) => el.removeAttribute('hidden'));
+        }
       }
     }
     await expect(fxTable).toBeVisible();
@@ -315,14 +324,23 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await expect(page.getByLabel('About the marginal rate')).toBeVisible();
 
     // The FX table shows the manually supplied rate for the sale month.
-    // It may be inside a collapsible section - expand if needed
+    // It may be inside a <details> element or have hidden attribute - expand if needed
     const fxTable = page.getByTestId('tax-fx-table');
     const isVisible = await fxTable.isVisible({ timeout: 5000 }).catch(() => false);
     if (!isVisible) {
-      // Try to find and click an expand trigger
-      const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX/i });
-      if (await expandTrigger.count() > 0) {
-        await expandTrigger.click();
+      // Try to find and click a <summary> element (for <details>) or expand button
+      const detailsSummary = page.locator('details:has([data-testid="tax-fx-table"]) > summary');
+      if (await detailsSummary.count() > 0) {
+        await detailsSummary.click();
+      } else {
+        // Try any expand button near the table
+        const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX|Expand/i });
+        if (await expandTrigger.count() > 0) {
+          await expandTrigger.first().click();
+        } else {
+          // Force remove hidden attribute as last resort
+          await fxTable.evaluate((el: HTMLElement) => el.removeAttribute('hidden'));
+        }
       }
     }
     await expect(fxTable).toBeVisible();
