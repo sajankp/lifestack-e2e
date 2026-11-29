@@ -24,7 +24,7 @@ async function openAnalytics(page: Page) {
         response.url().includes('/investing/portfolio-reports') &&
         response.request().method() === 'GET',
     ),
-    page.getByTestId('investing-tab-analytics').click(),
+    page.getByTestId('investing-tab-performance').click(),
   ]);
   return reportsResponse;
 }

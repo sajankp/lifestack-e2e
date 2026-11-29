@@ -9,7 +9,7 @@ import {
 } from './helpers/test-helpers';
 
 // Coverage for spec-073 (dividend/income entry) and spec-008 (corporate
-// actions UI), both shipped on the Investing page's Cash and Orders tabs.
+// actions UI), both shipped on the Investing page's Analytics and Orders tabs.
 test.describe('Investing Dividends & Corporate Actions E2E Flow', () => {
   let testEmail = '';
   let testUsername = '';
@@ -56,9 +56,8 @@ test.describe('Investing Dividends & Corporate Actions E2E Flow', () => {
   test('records a dividend and deletes it @smoke @critical', async ({ page }) => {
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
-    // The cash tab was removed in the Oct restructure; dividends now live
-    // in the Analytics tab, which is where DividendsSection is rendered.
-    await page.getByTestId('investing-tab-analytics').click();
+    // Dividends now live in the Performance tab, where DividendsSection is rendered.
+    await page.getByTestId('investing-tab-performance').click();
 
     await page.getByTestId('dividend-add-button').click();
     await page.getByTestId('dividend-account').click();

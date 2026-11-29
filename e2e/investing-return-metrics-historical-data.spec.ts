@@ -70,7 +70,7 @@ test.describe('Investing Return Metrics & Net Worth Historical Data E2E Flow', (
 
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
-    await page.getByTestId('investing-tab-analytics').click();
+    await page.getByTestId('investing-tab-performance').click();
 
     // Under a year old, INV-7 suppresses annualized/XIRR in favor of the simple
     // total return + holding period — assert the metric renders at all.
