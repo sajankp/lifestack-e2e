@@ -71,7 +71,7 @@ jobs:
           extra_args: --results=verified
 
   e2e-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout E2E repository
         uses: actions/checkout@v4

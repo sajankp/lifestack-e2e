@@ -16,11 +16,13 @@ test.describe('Guided Empty States E2E Flow', () => {
       password: 'Password123!',
     });
 
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByText('Open todos')).toBeVisible();
-    await expect(page.getByText('This month spent')).toBeVisible();
-    await expect(page.getByText('Portfolio value')).toBeVisible();
-    await expect(page.getByText('No group budgets set')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+    // Dashboard shows a "Get started" checklist for new users
+    await expect(page.getByRole('heading', { name: 'Get started' })).toBeVisible();
+    await expect(page.getByText('0 of 4 steps done')).toBeVisible();
+    await expect(page.getByText('Set your reporting currency')).toBeVisible();
+    await expect(page.getByText('Add your first account')).toBeVisible();
+    await expect(page.getByText('Add your first transaction or todo')).toBeVisible();
 
     await page.getByTestId('nav-todo').click();
     await expect(page.getByRole('heading', { name: 'Todos' })).toBeVisible();
@@ -52,12 +54,14 @@ test.describe('Guided Empty States E2E Flow', () => {
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
     await expect(page.getByText('No holdings yet.').filter({ visible: true })).toBeVisible();
-    // The investing page has three tabs (holdings / orders / analytics);
+    // The investing page has five tabs (holdings / orders / performance / exposure / tax);
     // the old "cash" tab and its "Sync Latest Close" button are gone after
     // the restructure, so assert the tabs that exist.
     await expect(page.getByTestId('investing-tab-holdings')).toBeVisible();
     await expect(page.getByTestId('investing-tab-orders')).toBeVisible();
-    await expect(page.getByTestId('investing-tab-analytics')).toBeVisible();
+    await expect(page.getByTestId('investing-tab-performance')).toBeVisible();
+    await expect(page.getByTestId('investing-tab-exposure')).toBeVisible();
+    await expect(page.getByTestId('investing-tab-tax')).toBeVisible();
 
     await page.getByTestId('nav-imports').click();
     await expect(page.getByRole('heading', { name: 'Bulk Imports' })).toBeVisible();
@@ -103,7 +107,7 @@ test.describe('Guided Empty States E2E Flow', () => {
       username: `e2e_pristine_${uniqueId.replace(/-/g, '_')}`,
       password: 'Password123!',
     });
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     // UX Review Part 2 #1: Valuation alert must NOT fire on a pristine empty workspace
     await expect(page.getByText(/Portfolio valuation status is 'empty'/i)).not.toBeVisible();
 

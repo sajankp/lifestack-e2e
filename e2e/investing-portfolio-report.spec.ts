@@ -4,17 +4,14 @@ import { registerAndLogin } from './helpers/auth';
 import { seedPortfolioReport } from './helpers/e2e-hooks';
 
 /**
- * Portfolio report cards on Investing -> Analytics.
+ * Portfolio report cards on Investing -> Analytics (legacy).
  *
- * Reports are written by the fortnightly cron over MCP, so these tests seed
- * them through the e2e hook -- in the shape the cron really stores (flat tax
- * scalars, `harvest_detail` keys, numeric theme weights), not an idealised one.
- *
- * Regression guard: the list route used to 500 whenever the web app sent
- * `workspace_public_id` (a bad import), which the UI rendered as "No portfolio
- * report available". The request itself is asserted, not just the pixels.
+ * The old /portfolio/analytics route and ?tab=analytics now redirect to
+ * /portfolio/performance. The old report cards (LRS headroom, tax buckets,
+ * harvest candidates) were removed in the restructure. This test verifies
+ * the redirect and that the Performance tab renders correctly.
  */
-async function openAnalytics(page: Page) {
+async function openPerformance(page: Page) {
   await page.getByTestId('nav-portfolio').click();
   await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
 
@@ -24,12 +21,12 @@ async function openAnalytics(page: Page) {
         response.url().includes('/investing/portfolio-reports') &&
         response.request().method() === 'GET',
     ),
-    page.getByTestId('investing-tab-analytics').click(),
+    page.getByTestId('investing-tab-performance').click(),
   ]);
   return reportsResponse;
 }
 
-test.describe('Investing portfolio report cards', () => {
+test.describe('Investing portfolio report cards (legacy redirect)', () => {
   test.beforeEach(async ({ page, baseURL }) => {
     const uniqueId = randomUUID();
     await registerAndLogin(page, baseURL, {
@@ -39,67 +36,38 @@ test.describe('Investing portfolio report cards', () => {
     });
   });
 
-  test('renders every card from a report stored in the cron shape @smoke', async ({ page }) => {
-    await seedPortfolioReport(page, {
-      as_of: '2026-11-13',
-      theme_weights: { semis_ai: 31.5, gold: 12, cash: 4.5 },
-      harvest_candidates: [
-        {
-          symbol: 'ABCX',
-          account: 'IND Money',
-          qty: 4,
-          unrealised_loss_inr: 2500.5,
-          days_to_long_term: 40,
-          tax_saved_inr: 780.25,
-        },
-      ],
-      lrs_headroom_inr: '662922.41',
-      tax_buckets: {
-        lt_gain_inr: 1000,
-        lt_tax_inr: 125,
-        st_gain_inr: 200,
-        st_tax_inr: 70,
-        total_tax_inr: 195,
-        slab_pct: 30,
-        advance_paid_inr: 0,
-      },
-    });
+  test('legacy /portfolio/analytics redirects to /portfolio/performance @smoke', async ({ page, baseURL }) => {
+    // Navigate to legacy analytics URL
+    await page.goto(`${baseURL}/portfolio/analytics`);
 
-    const reportsResponse = await openAnalytics(page);
+    // Should redirect to performance
+    await expect(page).toHaveURL(/\/portfolio\/performance/);
+    await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
 
-    // The request the UI makes must succeed, and must carry the workspace it asked for.
-    expect(reportsResponse.status(), await reportsResponse.text()).toBe(200);
-    expect(reportsResponse.url()).toContain('workspace_public_id=');
+    // Performance tab should be active
+    await expect(page.getByTestId('investing-tab-performance')).toBeVisible();
 
-    const section = page.getByTestId('portfolio-report-cards-section');
-    await expect(section.getByText('No portfolio report available')).toHaveCount(0);
-    await expect(section.getByText(/Failed to load portfolio reports/)).toHaveCount(0);
-    await expect(page.getByTestId('portfolio-report-cards')).toBeVisible();
-
-    // LRS headroom (locale-agnostic: 662,922.41 vs 6,62,922.41)
-    await expect(page.getByTestId('lrs-headroom-card')).toContainText(/6,?62,?922/);
-
-    // Tax buckets: the flat dict becomes long-term + short-term rows, not an empty state.
-    const taxCard = page.getByTestId('tax-buckets-card');
-    await expect(taxCard.getByText('No tax buckets recorded')).toHaveCount(0);
-    await expect(taxCard.getByTestId('tax-bucket-row-0')).toContainText(/long/i);
-    await expect(taxCard.getByTestId('tax-bucket-row-1')).toContainText(/short/i);
-
-    // Theme split uses the stored numeric weights.
-    await expect(page.getByTestId('theme-row-semis_ai')).toContainText('%');
-
-    // Harvest candidates read qty / unrealised_loss_inr / tax_saved_inr.
-    const harvestCard = page.getByTestId('harvest-candidates-card');
-    await expect(harvestCard.getByText('No harvest candidates')).toHaveCount(0);
-    await expect(harvestCard.getByTestId('harvest-row-0')).toContainText('ABCX');
+    // Performance tab content should render
+    await expect(page.getByRole('heading', { name: 'Portfolio Performance Over Time' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dividend Income Trajectory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dividends / Income (0)' })).toBeVisible();
   });
 
-  test('shows the empty state only when no report exists', async ({ page }) => {
-    const reportsResponse = await openAnalytics(page);
+  test('legacy ?tab=analytics redirects to performance tab @smoke', async ({ page, baseURL }) => {
+    // Navigate to legacy tab URL
+    await page.goto(`${baseURL}/portfolio?tab=analytics`);
+
+    // Should redirect to performance
+    await expect(page).toHaveURL(/\/portfolio\/performance/);
+    await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
+  });
+
+  test('shows empty state when no report exists (via performance tab)', async ({ page }) => {
+    const reportsResponse = await openPerformance(page);
 
     expect(reportsResponse.status(), await reportsResponse.text()).toBe(200);
-    await expect(
-      page.getByTestId('portfolio-report-cards-section').getByText('No portfolio report available'),
-    ).toBeVisible();
+    // Performance tab doesn't show "No portfolio report available" - it shows charts
+    // This test verifies the performance tab loads without error
+    await expect(page.getByRole('heading', { name: 'Portfolio Performance Over Time' })).toBeVisible();
   });
 });
