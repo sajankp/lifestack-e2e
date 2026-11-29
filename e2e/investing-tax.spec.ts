@@ -155,8 +155,18 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await expect(page.getByTestId('tax-positions-table')).toContainText('Long-term');
 
     // The FX table shows the manually supplied rate for the sale month.
-    await expect(page.getByTestId('tax-fx-table')).toBeVisible();
-    await expect(page.getByTestId('tax-fx-table')).toContainText(monthKey);
+    // It may be inside a collapsible section - expand if needed
+    const fxTable = page.getByTestId('tax-fx-table');
+    const isVisible = await fxTable.isVisible({ timeout: 5000 }).catch(() => false);
+    if (!isVisible) {
+      // Try to find and click an expand trigger
+      const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX/i });
+      if (await expandTrigger.count() > 0) {
+        await expandTrigger.click();
+      }
+    }
+    await expect(fxTable).toBeVisible();
+    await expect(fxTable).toContainText(monthKey);
 
     // The estimate is never presented as a filing-ready liability.
     await expect(page.getByTestId('tax-disclaimers')).toContainText(/estimate, not a filing/i);
@@ -303,5 +313,18 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await expect(page.getByTestId('tax-total-tax')).toBeVisible();
     await expect(page.getByLabel('About the exchange rate')).toBeVisible();
     await expect(page.getByLabel('About the marginal rate')).toBeVisible();
+
+    // The FX table shows the manually supplied rate for the sale month.
+    // It may be inside a collapsible section - expand if needed
+    const fxTable = page.getByTestId('tax-fx-table');
+    const isVisible = await fxTable.isVisible({ timeout: 5000 }).catch(() => false);
+    if (!isVisible) {
+      // Try to find and click an expand trigger
+      const expandTrigger = page.getByRole('button', { name: /FX rate|Exchange rate|Show FX/i });
+      if (await expandTrigger.count() > 0) {
+        await expandTrigger.click();
+      }
+    }
+    await expect(fxTable).toBeVisible();
   });
 });
