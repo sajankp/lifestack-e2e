@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { registerAndLogin } from './helpers/auth';
-import { expectMoneyPage, expectSpendingPage } from './helpers/ui';
+import { expectMoneyPage, gotoBudgetPage, gotoSpendingAnalyticsPage } from './helpers/ui';
 
 test.describe('Guided Empty States E2E Flow', () => {
   test('shows useful first-run states and primary actions across core modules', async ({
@@ -32,21 +32,14 @@ test.describe('Guided Empty States E2E Flow', () => {
     await page.getByTestId('todo-tab-tasks').click();
     await expect(page.getByRole('button', { name: 'Add todo' })).toBeVisible();
 
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
-    // /spending is now four planning tabs (recurring / budgets / kpis /
-    // analytics); the transaction list moved to /money, so the default tab
-    // opens on Recurring and shows its empty state.
-    await expect(page.getByText('No recurring rules yet')).toBeVisible();
-    await expect(page.getByTestId('header-quick-spending')).toBeVisible();
-    await page.getByTestId('spending-tab-budgets').click();
+    await gotoBudgetPage(page);
     await expect(page.getByText('No budgets set')).toBeVisible();
-    await page.getByTestId('spending-tab-recurring').click();
     await expect(page.getByText('No recurring rules yet')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add First Rule' })).toBeVisible();
-    // "Account activity" (formerly the Ledger tab) is now the "Unified
-    // Activity Stream" on /money. With no activity yet it shows the empty
-    // state rather than prompting to pick an account.
+    await expect(page.getByTestId('header-quick-spending')).toBeVisible();
+
+    await gotoSpendingAnalyticsPage(page);
+    // "Account activity" is the "Unified Activity Stream" on /money.
     await page.getByTestId('nav-money').click();
     await expectMoneyPage(page);
     await expect(page.getByText('No activity recorded')).toBeVisible();
@@ -63,14 +56,17 @@ test.describe('Guided Empty States E2E Flow', () => {
     await expect(page.getByTestId('investing-tab-exposure')).toBeVisible();
     await expect(page.getByTestId('investing-tab-tax')).toBeVisible();
 
-    await page.getByTestId('nav-imports').click();
-    await expect(page.getByRole('heading', { name: 'Bulk Imports' })).toBeVisible();
+    await page.goto('/settings/data');
+    await expect(page.getByRole('heading', { name: 'Data', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: /^Import\b/ }).click();
+    await expect(page.getByRole('heading', { name: 'Import', exact: true })).toBeVisible();
     await expect(page.getByText('No import batches yet.')).toBeVisible();
     await expect(page.getByText('Select an import to inspect validation and commit state.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'New Import' })).toBeVisible();
 
-    await page.getByTestId('nav-exports').click();
-    await expect(page.getByRole('heading', { name: 'Data Exports' })).toBeVisible();
+    await page.goto('/settings/data');
+    await page.getByRole('link', { name: /^Export\b/ }).click();
+    await expect(page.getByRole('heading', { name: 'Export', exact: true })).toBeVisible();
     await expect(
       page.getByText('Create an export to see its status, download link, and delete control here.'),
     ).toBeVisible();
@@ -83,12 +79,10 @@ test.describe('Guided Empty States E2E Flow', () => {
     await page.getByTestId('notifications-tab-settings').click();
     await expect(page.getByRole('button', { name: 'Enable on this device' })).toBeVisible();
 
-    await page.getByTestId('nav-summaries').click();
-    await expect(page.getByRole('heading', { name: 'Weekly Summaries', exact: true })).toBeVisible();
-    await expect(page.getByText('No weekly summaries yet')).toBeVisible();
-
     await page.getByTestId('nav-settings').click();
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await page.getByTestId('settings-tab-summaries').click();
+    await expect(page.getByRole('heading', { name: 'Weekly Summary Cadence' })).toBeVisible();
     await page.getByTestId('settings-tab-accounts').click();
     await expect(page.getByTestId('master-account-name')).toBeVisible();
     await expect(page.getByTestId('master-account-create')).toBeVisible();
@@ -112,8 +106,7 @@ test.describe('Guided Empty States E2E Flow', () => {
     await expect(page.getByText(/Portfolio valuation status is 'empty'/i)).not.toBeVisible();
 
     // UX Review Part 2 #5: Opening pristine New Transaction form must NOT show red error immediately
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
+    await gotoBudgetPage(page);
     await page.getByTestId('header-quick-spending').click();
     await expect(page.getByText(/Every transaction needs an account/i)).not.toBeVisible();
   });

@@ -66,8 +66,8 @@ test.describe('Imports Smoke Flow', () => {
     try {
       await fs.writeFile(csvPath, csvContent, 'utf8');
 
-      await page.click('a[href="/imports"]');
-      await expect(page.getByRole('heading', { name: 'Bulk Imports' })).toBeVisible();
+      await page.goto('/settings/data/imports');
+      await expect(page.getByRole('heading', { name: 'Import', exact: true })).toBeVisible();
 
       // Open Modal
       await page.getByRole('button', { name: 'New Import' }).click();
@@ -131,8 +131,8 @@ test.describe('Imports Smoke Flow', () => {
     try {
       await fs.writeFile(csvPath, csvContent, 'utf8');
 
-      await page.click('a[href="/imports"]');
-      await expect(page.getByRole('heading', { name: 'Bulk Imports' })).toBeVisible();
+      await page.goto('/settings/data/imports');
+      await expect(page.getByRole('heading', { name: 'Import', exact: true })).toBeVisible();
 
       // Open Modal
       await page.getByRole('button', { name: 'New Import' }).click();

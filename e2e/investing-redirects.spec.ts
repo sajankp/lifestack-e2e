@@ -24,7 +24,9 @@ test.describe('Investing Legacy Redirects E2E Spec', () => {
     await expect(page).toHaveURL(/\/portfolio\/performance/);
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
     await expect(page.getByTestId('investing-tab-performance')).toHaveAttribute('data-state', 'active');
-    await expect(page.getByTestId('investing-analytics-heading')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Portfolio returns (all positions)' }),
+    ).toBeVisible();
   });
 
   test('redirects /portfolio?tab=analytics to /portfolio/performance', async ({ page }) => {

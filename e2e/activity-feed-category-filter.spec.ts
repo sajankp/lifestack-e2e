@@ -70,7 +70,7 @@ test.describe('Activity Feed Category Filter (spec-087)', () => {
 
     // Navigate to Money page (where activity feed lives)
     await page.getByTestId('nav-money').click();
-    await expect(page.getByRole('heading', { name: 'Money Flow & Architecture' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Money', exact: true })).toBeVisible();
 
     // Wait for feed to load (category filter dropdown appears when feed loads)
     await expect(page.getByTestId('activity-feed-category-filter')).toBeVisible();

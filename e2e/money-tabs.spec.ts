@@ -24,11 +24,8 @@ test.describe('Money Page Tabs E2E Spec', () => {
     await page.getByTestId('nav-money').click();
     await expectMoneyPage(page);
 
-    // Verify the main heading
-    await expect(page.getByRole('heading', { name: 'Money Flow & Architecture' })).toBeVisible();
-
     // Verify the Unified Activity Stream section
-    await expect(page.getByRole('heading', { name: 'Unified Activity Stream' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
 
     // Verify Historical Data Panel is accessible from the header actions
     await expect(page.getByTestId('historical-data-open')).toBeVisible();
@@ -42,26 +39,29 @@ test.describe('Money Page Tabs E2E Spec', () => {
     await page.getByTestId('historical-data-open').click();
     await expect(page.getByRole('heading', { name: 'Add historical data' })).toBeVisible();
 
-    // Verify the tabs are present
-    await expect(page.getByText('Net worth backfill')).toBeVisible();
-    await expect(page.getByText('Historical FX')).toBeVisible();
-
-    // Verify CSV import links
+    // Verify the tabs and CSV import links are present
+    const netWorthTab = page.getByRole('button', { name: 'Net worth backfill' });
+    const fxTab = page.getByRole('button', { name: 'Historical FX' });
+    await expect(netWorthTab).toBeVisible();
+    await expect(fxTab).toBeVisible();
     await expect(page.getByText('Import Net Worth CSV')).toBeVisible();
+
+    await fxTab.click();
     await expect(page.getByText('Import FX Rates CSV')).toBeVisible();
 
     // Close the panel
-    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Close' }).first().click();
     await expect(page.getByRole('heading', { name: 'Add historical data' })).not.toBeVisible();
   });
 
-  test('Account Map shows three lanes (Spending, Investing, Portfolio)', async ({ page }) => {
+  test('Account Map shows three lanes (Liquid Cash, Brokerage Cash, Invested Portfolio)', async ({ page }) => {
     await page.getByTestId('nav-money').click();
     await expectMoneyPage(page);
+    await page.getByTestId('money-tab-accounts').click();
 
-    // Verify the Account Map renders
-    await expect(page.getByText('Spending Accounts')).toBeVisible();
-    await expect(page.getByText('Investing Accounts')).toBeVisible();
-    await expect(page.getByText('Portfolio')).toBeVisible();
+    // Verify the Account Map renders all three lanes
+    await expect(page.getByRole('heading', { name: 'Liquid Cash', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Brokerage Cash', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Invested Portfolio', exact: true })).toBeVisible();
   });
 });

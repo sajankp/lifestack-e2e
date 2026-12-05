@@ -139,14 +139,14 @@ test.describe('Notifications and Weekly Summaries E2E Flow', () => {
       password: 'Password123!',
     });
 
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     const summaryRun = await triggerWeeklySummary(page);
     expect(summaryRun.status).toBe('ok');
     expect(summaryRun.summary_public_id).toBeTruthy();
     await expect.poll(() => unreadCount(page.request)).toBe(1);
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     await expect(page.getByTestId('header-notifications')).toContainText('1');
 
     await page.getByTestId('header-notifications').click();
@@ -160,29 +160,14 @@ test.describe('Notifications and Weekly Summaries E2E Flow', () => {
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
     await expect(page.getByTestId('header-notifications')).not.toContainText('1');
 
-    await page.getByTestId('nav-summaries').click();
-    await expect(page.getByRole('heading', { name: 'Weekly Summaries', exact: true })).toBeVisible();
-    const summaryArticle = page.getByRole('article').filter({ hasText: /^Week of / }).first();
-    await expect(summaryArticle).toBeVisible();
-    await expect(summaryArticle.getByText('Todo', { exact: true })).toBeVisible();
-    await expect(summaryArticle.getByText('Spending', { exact: true })).toBeVisible();
-    await expect(summaryArticle.getByText('Investing', { exact: true })).toBeVisible();
-    await expect(summaryArticle.getByText('Tasks created')).toBeVisible();
-    // The Investing and Net Worth cards carry scoped fallback messages (the
-    // shared identical text was deduplicated per the 2026-07-16 UX review —
-    // web PR #216).
-    await expect(
-      summaryArticle.getByText(/Investing comparison unavailable/),
-    ).toBeVisible();
-    await expect(
-      summaryArticle.getByText(/Net worth comparison unavailable/),
-    ).toBeVisible();
+    // WeeklySummariesPage was removed in favor of Today + Settings -> Weekly Summaries cadence
+    await page.getByTestId('nav-settings').click();
+    await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+    await page.getByTestId('settings-tab-summaries').click();
+    await expect(page.getByRole('heading', { name: 'Weekly Summary Cadence' })).toBeVisible();
 
-    // The standalone "Latest weekly summary" dashboard card was removed in the
-    // UX-REVIEW dashboard restructure (Task 6) — weekly-summary freshness now
-    // surfaces only as a composed Morning Briefing line, not a fixed string.
     await page.getByTestId('nav-dashboard').click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
   });
 
   test('keeps notifications and weekly summaries isolated when switching workspaces', async ({
@@ -230,29 +215,39 @@ test.describe('Notifications and Weekly Summaries E2E Flow', () => {
     await createTodo(page.request, sharedWorkspace!.public_id, `Shared summary task B ${suffix}`);
 
     await selectWorkspace(page.request, personalWorkspace!.public_id);
-    await page.goto('/summaries');
-    await expect(page.getByRole('heading', { name: 'Weekly Summaries', exact: true })).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     const personalSummaryRun = await triggerWeeklySummary(page, weekStart);
     expect(personalSummaryRun.status).toBe('ok');
     expect(personalSummaryRun.week_start).toBe(weekStart);
     await expect.poll(() => unreadCount(page.request)).toBe(1);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Weekly Summaries', exact: true })).toBeVisible();
-    await expect(page.getByText('Tasks created').locator('..')).toContainText('1');
+    const personalListRes = await page.request.get(`${apiV1()}/summaries/weekly`);
+    expect(personalListRes.status()).toBe(200);
+    const personalList = (await personalListRes.json()) as {
+      items: Array<{ public_id: string; todo_summary?: { tasks_created?: number } }>;
+    };
+    expect(personalList.items).toHaveLength(1);
+    expect(personalList.items[0].todo_summary?.tasks_created).toBe(1);
 
     await selectWorkspace(page.request, sharedWorkspace!.public_id);
-    await page.reload();
-    await expect(page.getByRole('heading', { name: 'Weekly Summaries', exact: true })).toBeVisible();
-    await expect(page.getByText('No weekly summaries yet')).toBeVisible();
     await expect.poll(() => unreadCount(page.request)).toBe(0);
+    const sharedEmptyRes = await page.request.get(`${apiV1()}/summaries/weekly`);
+    expect(sharedEmptyRes.status()).toBe(200);
+    const sharedEmpty = (await sharedEmptyRes.json()) as { items: unknown[] };
+    expect(sharedEmpty.items).toHaveLength(0);
 
     const sharedSummaryRun = await triggerWeeklySummary(page, weekStart);
     expect(sharedSummaryRun.status).toBe('ok');
     expect(sharedSummaryRun.week_start).toBe(weekStart);
     expect(sharedSummaryRun.summary_public_id).not.toBe(personalSummaryRun.summary_public_id);
     await expect.poll(() => unreadCount(page.request)).toBe(1);
-    await page.reload();
-    await expect(page.getByText('Tasks created').locator('..')).toContainText('2');
+    const sharedListRes = await page.request.get(`${apiV1()}/summaries/weekly`);
+    expect(sharedListRes.status()).toBe(200);
+    const sharedList = (await sharedListRes.json()) as {
+      items: Array<{ public_id: string; todo_summary?: { tasks_created?: number } }>;
+    };
+    expect(sharedList.items).toHaveLength(1);
+    expect(sharedList.items[0].todo_summary?.tasks_created).toBe(2);
 
     await page.getByTestId('header-notifications').click();
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
@@ -264,7 +259,11 @@ test.describe('Notifications and Weekly Summaries E2E Flow', () => {
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
     await expect.poll(() => unreadCount(page.request)).toBe(1);
-    await page.getByTestId('nav-summaries').click();
-    await expect(page.getByText('Tasks created').locator('..')).toContainText('1');
+    const personalCheckRes = await page.request.get(`${apiV1()}/summaries/weekly`);
+    expect(personalCheckRes.status()).toBe(200);
+    const personalCheck = (await personalCheckRes.json()) as {
+      items: Array<{ todo_summary?: { tasks_created?: number } }>;
+    };
+    expect(personalCheck.items[0].todo_summary?.tasks_created).toBe(1);
   });
 });

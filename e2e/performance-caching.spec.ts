@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, type Locator } from '@playwright/test';
 import { registerAndLogin } from './helpers/auth';
 import { apiV1, csrfHeaders } from './helpers/test-helpers';
-import { activityRow, expectMoneyPage } from './helpers/ui';
+import { activityRow, expectMoneyPage, gotoBudgetPage } from './helpers/ui';
 
 test.describe('Performance & API Caching E2E Spec', () => {
   let testEmail = '';
@@ -68,7 +68,7 @@ test.describe('Performance & API Caching E2E Spec', () => {
     await page.getByRole('option', { name: /^USD\b/ }).click();
     await page.getByTestId('master-account-create').click();
 
-    await page.getByTestId('nav-spending').click();
+    await gotoBudgetPage(page);
     // The header's quick-add navigates to /money?new=1, which opens the
     // transaction modal once the page has navigated. Wait for the modal
     // before touching its fields.

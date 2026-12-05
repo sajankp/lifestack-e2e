@@ -5,6 +5,7 @@ import {
   accountLedgerRow,
   activityRow,
   expectMoneyPage,
+  openTransferModal,
   selectActivityAccount,
 } from './helpers/ui';
 import {
@@ -45,7 +46,7 @@ async function submitTransfer(
   if (await back.count()) {
     await back.click();
   }
-  await page.getByRole('button', { name: 'Transfer', exact: true }).first().click();
+  await openTransferModal(page);
   const modal = page.locator('.fixed').filter({ hasText: 'Transfer Between Wallets/Accounts' });
   await expect(modal.getByText('Transfer Between Wallets/Accounts')).toBeVisible();
 
@@ -267,11 +268,9 @@ test.describe('Transfer Flow E2E', () => {
     // So assert the category first, against the unfiltered stream, and
     // only then drill into the account.
     await expect(activityRow(page, txDescription)).toContainText(`Groceries ${suffix}`);
-    // A transfer's description in the feed is "Transfer to <target>" --
-    // the notes it was created with are not exposed by the activity feed.
-    // A transfer row carries no category badge (the old table rendered an
-    // em dash in that column; the stream simply omits it).
-    const transferRow = activityRow(page, `Transfer to ${usdTargetName}`);
+    // A combined transfer row in the unfiltered feed renders "<from> → <to>"
+    // with a "Transfer" pill and carries no category badge.
+    const transferRow = activityRow(page, `${usdSourceName} → ${usdTargetName}`);
     await expect(transferRow).toBeVisible();
     await expect(transferRow).not.toContainText('Groceries');
 

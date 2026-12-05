@@ -6,13 +6,11 @@
 //   node scripts/record-demo.mjs [output-dir]
 //
 // Phase 1 (not recorded): register a demo user, run demo reset, seed extra
-// spending/investing data via API, trigger guardrails + weekly summary jobs.
+// spending/investing data via API, and trigger background jobs.
 // Phase 2 (recorded): guided tour with on-screen captions:
-//   dashboard -> spending (budgets/recurring/KPIs/analytics) ->
-//   imports (review-before-commit, live; spending + statement reconciliation) ->
-//   investing (orders/cash+dividends/analytics+concentration) ->
-//   workspace/master config (currency & display, danger zone) ->
-//   engineering-evidence end card.
+//   Today (/) -> Money Activity -> Budget & Recurring -> Spending Analytics ->
+//   Validated Imports (/settings/data/imports) -> Investments (/portfolio) ->
+//   Settings (/settings/currency & danger zone) -> engineering-evidence end card.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -21,7 +19,7 @@ import { chromium } from '@playwright/test';
 
 const WEB = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5174';
 const API = process.env.PLAYWRIGHT_API_URL || 'http://localhost:8001';
-const OUT_DIR = path.resolve(process.argv[2] || './demo-video');
+const OUT_DIR = path.resolve(process.argv[2] || './demo-output');
 const SIZE = { width: 1920, height: 1080 };
 
 const uniqueId = randomUUID();
@@ -67,12 +65,13 @@ async function registerAndLogin(page) {
   await page.fill('input[placeholder="Username"]', credentials.username);
   await page.fill('input[placeholder="Password"]', credentials.password);
   await page.click('button[type="submit"]');
-  await page.waitForURL(/\/login/, { timeout: 15_000 });
+  await page.waitForURL(/\/login/, { timeout: 15_000, waitUntil: 'domcontentloaded' });
 
-  await page.fill('input[placeholder="Email address"]', credentials.email);
-  await page.fill('input[placeholder="Password"]', credentials.password);
+  await page.locator('#login-email').waitFor({ state: 'visible', timeout: 15_000 });
+  await page.fill('#login-email', credentials.email);
+  await page.fill('#login-password', credentials.password);
   await page.click('button[type="submit"]');
-  await page.waitForURL(`${WEB}/`, { timeout: 15_000 });
+  await page.getByRole('heading', { name: 'Today' }).waitFor({ state: 'visible', timeout: 15_000 });
 }
 
 async function seedDemoData(context) {
@@ -194,21 +193,8 @@ async function seedDemoData(context) {
     }
   }
 
-  // A custom financial KPI (spec-077) so the Spending "KPIs" tab and the
-  // dashboard KPI card have a real target/progress to show. Scoped to the
-  // wallet account: the demo workspace has both USD and EUR accounts, and
-  // an unscoped KPI 422s on mixed-currency spend totals.
-  await apiCall(context, 'POST', '/spending/kpis', {
-    name: 'Monthly spend ceiling',
-    metric_type: 'spend_total',
-    evaluation_window: 'calendar_month',
-    account_id: wallet?.public_id ?? null,
-    target_value: '1200.00',
-    target_direction: 'lte',
-  });
-
-  // A dividend (spec-073) on the brokerage account so the Investing "Cash"
-  // tab's dividend/income section isn't empty.
+  // A dividend (spec-073) on the brokerage account so Investing Performance &
+  // Dividend Trajectory have live income history.
   if (brokerage) {
     await apiCall(context, 'POST', '/investing/dividends', {
       account_id: brokerage.public_id,
@@ -332,23 +318,11 @@ async function makeImportCsv(categories) {
   return csvPath;
 }
 
-// A bank-statement CSV with one line that matches the seeded "Weekend
-// groceries" transaction (62.40, 3 days ago) so the live reconciliation
-// step (spec-078) has an unmatched line to match against.
-async function makeStatementCsv() {
-  const rows = [
-    'date,description,debit,credit,balance',
-    `${daysAgo(3).slice(0, 10)},Card statement — supermarket,62.40,,`,
-  ];
-  const csvPath = path.join(OUT_DIR, 'demo-statement.csv');
-  await fs.writeFile(csvPath, rows.join('\n'), 'utf8');
-  return csvPath;
-}
-
 async function recordTour(browser, storageState, categories) {
   const context = await browser.newContext({
     viewport: SIZE,
     storageState,
+    serviceWorkers: 'block',
     recordVideo: { dir: OUT_DIR, size: SIZE },
   });
   const page = await context.newPage();
@@ -369,124 +343,96 @@ async function recordTour(browser, storageState, categories) {
   );
   await hideCard(page);
 
-  // --- 1. Dashboard ---
-  await showCaption(page, 'Dashboard', 'One briefing: financial health, tasks, alerts, and your latest weekly summary.');
-  await page.waitForTimeout(3500);
-  await smoothScroll(page, 600, 1800);
-  await page.waitForTimeout(1500);
-  await smoothScroll(page, 0, 1200);
+  // --- 1. Today ---
+  await showCaption(page, 'Today', 'One daily briefing: multi-currency net worth, action alerts, monthly budget, and upcoming items.');
+  await page.waitForTimeout(3200);
+  await smoothScroll(page, 550, 1600);
+  await page.waitForTimeout(1400);
+  await smoothScroll(page, 0, 1000);
   await hideCaption(page);
 
-  // --- 2. Spending ---
-  await page.goto(`${WEB}/spending`, { waitUntil: 'networkidle' });
-  await showCaption(page, 'Spending', 'Transactions, monthly budgets with guardrail alerts, and recurring rules.');
-  await page.waitForTimeout(3200);
-  await smoothScroll(page, 500, 1500);
-  await page.waitForTimeout(1200);
-  await page.getByTestId('spending-tab-budgets').click();
+  // --- 2. Unified Money (Activity -> Budget -> Spending Analytics) ---
+  await page.getByTestId('nav-money').click();
+  await page.waitForLoadState('networkidle');
+  await showCaption(page, 'Unified Money', 'Transactions, transfers, and balances across every wallet and brokerage account in one timeline.');
   await page.waitForTimeout(2800);
-  await page.getByTestId('spending-tab-recurring').click();
+  await smoothScroll(page, 450, 1400);
+  await page.waitForTimeout(1000);
+  await smoothScroll(page, 0, 900);
+  await hideCaption(page);
+
+  await page.getByTestId('money-tab-budget').click();
+  await page.waitForLoadState('networkidle');
+  await showCaption(page, 'Budget & Recurring', 'Category targets, unbudgeted spend separation, guardrail alerts, and scheduled recurring rules.');
   await page.waitForTimeout(2600);
+  await smoothScroll(page, 520, 1400);
+  await page.waitForTimeout(1400);
   await hideCaption(page);
 
-  await showCaption(page, 'Custom KPIs', 'User-defined targets on spend, income, or net cash flow — evaluated on a cadence.');
-  await page.getByTestId('spending-tab-kpis').click();
-  await page.waitForTimeout(3200);
-  await hideCaption(page);
-
-  await showCaption(page, 'Analytics', 'Category trends and breakdowns, month by month.');
-  await page.getByTestId('spending-tab-analytics').click();
+  await page.getByTestId('money-tab-spending').click();
+  await page.waitForLoadState('networkidle');
+  await showCaption(page, 'Spending Analytics', 'Category breakdowns, cash-flow trends, and month-to-date spend pacing.');
   await page.waitForTimeout(2800);
   await hideCaption(page);
 
   // --- 3. Imports: live review-before-commit ---
-  await page.goto(`${WEB}/imports`, { waitUntil: 'networkidle' });
-  await showCaption(page, 'Imports', 'Real data comes in through validated imports — previewed before anything commits.');
-  await page.waitForTimeout(2000);
+  await page.goto(`${WEB}/settings/data/imports`, { waitUntil: 'networkidle' });
+  await showCaption(page, 'Validated Imports', 'External CSVs pass schema and category checks in a review preview before anything commits.');
+  await page.waitForTimeout(1800);
   const csvPath = await makeImportCsv(categories);
   await page.getByRole('button', { name: 'New Import' }).click();
   await page.getByTestId('imports-module-select').selectOption('spending-transactions');
   await page.getByTestId('imports-file-input').setInputFiles(csvPath);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(700);
   await page.getByTestId('imports-upload-validate').click();
   await page.getByTestId('imports-commit').waitFor({ state: 'visible', timeout: 20_000 });
-  await showCaption(page, 'Imports', 'Every row is validated and shown for review. Nothing lands until you commit.');
-  await page.waitForTimeout(4200);
+  await showCaption(page, 'Review Before Commit', 'Every parsed row is validated and inspectable. Nothing modifies the ledger until confirmed.');
+  await page.waitForTimeout(3600);
   await hideCaption(page);
 
-  // --- 3b. Imports: bank statement, for live reconciliation next ---
-  await page.reload({ waitUntil: 'networkidle' });
-  await showCaption(page, 'Statement Reconciliation', 'Bank statements match to existing transactions as metadata — never rewriting the ledger.');
-  const statementPath = await makeStatementCsv();
-  await page.getByRole('button', { name: 'New Import' }).click();
-  await page.getByTestId('imports-module-select').selectOption('finance-account-statement');
-  await page.getByTestId('imports-target-account-statement').click();
-  await page.getByRole('option', { name: 'wallet (wallet)', exact: true }).click();
-  await page.getByTestId('imports-statement-date-format').selectOption('yyyy-MM-dd');
-  await page.getByTestId('imports-file-input').setInputFiles(statementPath);
-  await page.waitForTimeout(800);
-  await page.getByTestId('imports-upload-validate').click();
-  const statementCommit = page.getByTestId('imports-commit');
-  await statementCommit.waitFor({ state: 'visible', timeout: 20_000 });
-  await statementCommit.click();
-  await page.waitForTimeout(2000);
-  await hideCaption(page);
-
-  // --- 3c. Ledger: match the imported statement line live ---
-  await page.goto(`${WEB}/spending`, { waitUntil: 'networkidle' });
-  await page.getByTestId('spending-tab-ledger').click();
-  await showCaption(page, 'Ledger', 'One unmatched statement line — matching it just links it, the transaction itself never changes.');
-  await page.getByTestId('ledger-account-select').click();
-  await page.getByRole('option', { name: 'wallet (wallet)', exact: true }).click();
-  await page.waitForTimeout(1600);
-  const matchCandidate = page.getByTestId('statement-match-candidate').first();
-  if (await matchCandidate.count()) {
-    await matchCandidate.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1200);
-    await matchCandidate.click();
-    await page.waitForTimeout(2200);
-  }
-  await hideCaption(page);
-
-  // --- 4. Investing ---
-  await page.goto(`${WEB}/investing`, { waitUntil: 'networkidle' });
-  await showCaption(page, 'Investing', 'Account-backed holdings, real orders, XIRR/return metrics, cash in USD and EUR, FX-aware valuation.');
-  await page.waitForTimeout(3200);
-  await smoothScroll(page, 650, 1600);
-  await page.waitForTimeout(2000);
-  await smoothScroll(page, 0, 1000);
+  // --- 4. Investments ---
+  await page.getByTestId('nav-portfolio').click();
+  await page.waitForLoadState('networkidle');
+  await showCaption(page, 'Investments', 'FIFO lots, multi-currency holdings, closing-price valuation, returns, and tax planning.');
+  await page.waitForTimeout(2800);
+  await smoothScroll(page, 500, 1400);
+  await page.waitForTimeout(1400);
+  await smoothScroll(page, 0, 900);
   await page.getByTestId('investing-tab-orders').click();
-  await page.waitForTimeout(2600);
-  await page.getByTestId('investing-tab-cash').click();
+  await page.waitForTimeout(2400);
+  await page.getByTestId('investing-tab-performance').click();
   await page.waitForTimeout(2600);
   await hideCaption(page);
 
-  await showCaption(page, 'Analytics', 'Concentration by holding, direct vs. look-through into fund constituents.');
-  await page.getByTestId('investing-tab-analytics').click();
+  await showCaption(page, 'Look-Through Exposure & Tax', 'Portfolio concentration across holdings/sectors plus FIFO capital-gains set-off estimates.');
+  await page.getByTestId('investing-tab-exposure').click();
   await page.waitForTimeout(1200);
   const donut = page.getByTestId('investing-concentration-donut');
   await donut.scrollIntoViewIfNeeded().catch(() => {});
-  await page.waitForTimeout(2400);
+  await page.waitForTimeout(2200);
+  await page.getByTestId('investing-tab-tax').click();
+  await page.waitForTimeout(2200);
   await hideCaption(page);
 
   // --- 5. Workspace / settings ---
-  await page.goto(`${WEB}/settings`, { waitUntil: 'networkidle' });
-  await showCaption(page, 'Currency & Display', 'Explicit reporting currency, locale, and decimal-place display profile.');
+  await page.getByTestId('nav-settings').click();
+  await page.waitForLoadState('networkidle');
+  await showCaption(page, 'Currency & Display', 'Explicit reporting currency, locale, and decimal-place display preferences.');
   await page.getByTestId('settings-tab-currency').click();
-  await page.waitForTimeout(2600);
+  await page.waitForTimeout(2400);
   await hideCaption(page);
 
-  await showCaption(page, 'Workspaces & RBAC', 'Multi-tenant workspaces with roles, audit logging, and a safe demo reset.');
-  await page.waitForTimeout(1200);
+  await showCaption(page, 'Workspaces & Safety', 'Role-based workspaces, audit logging, and deterministic demo reset controls.');
+  await page.waitForTimeout(900);
   await page.getByTestId('settings-tab-danger').click();
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(900);
   const resetSection = page.getByTestId('master-demo-reset-section');
   if (await resetSection.count()) {
     await resetSection.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(2200);
   } else {
-    await smoothScroll(page, 900, 1800);
-    await page.waitForTimeout(1500);
+    await smoothScroll(page, 900, 1600);
+    await page.waitForTimeout(1200);
   }
   await hideCaption(page);
 
@@ -494,13 +440,13 @@ async function recordTour(browser, storageState, categories) {
   await showCard(
     page,
     `<h1>Engineered, <em>not assembled</em></h1>
-     <p class="tag">github.com/sajankp/lifestack-api</p>
+     <p class="tag">github.com/sajankp/lifestack</p>
      <ul>
-       <li><b>80% / 70%</b> enforced coverage gates (API / web)</li>
-       <li><b>23</b> Playwright end-to-end suites against a Dockerized stack</li>
-       <li><b>70</b> approved specs — spec-driven development, protected main</li>
+       <li><b>80% / 70%</b> enforced CI coverage gates (API / Web)</li>
+       <li><b>107</b> Playwright tests across <b>36</b> specs on Postgres 18</li>
+       <li><b>115</b> API specs · <b>79</b> scoped MCP tools · AST boundary guard</li>
      </ul>`,
-    4500,
+    4200,
   );
 
   await context.close(); // flushes the video
@@ -512,10 +458,11 @@ async function recordTour(browser, storageState, categories) {
 
 async function main() {
   await fs.mkdir(OUT_DIR, { recursive: true });
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+  const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     console.log(`[1/3] Registering demo user ${credentials.email} and seeding data...`);
-    const setupContext = await browser.newContext({ viewport: SIZE });
+    const setupContext = await browser.newContext({ viewport: SIZE, serviceWorkers: 'block' });
     const setupPage = await setupContext.newPage();
     await registerAndLogin(setupPage);
     const { categories } = await seedDemoData(setupContext);

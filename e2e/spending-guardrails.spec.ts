@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import type { Locator } from '@playwright/test';
 import { registerAndLogin } from './helpers/auth';
 import { triggerBudgetGuardrails } from './helpers/e2e-hooks';
-import { accountLedgerRow, activityRow, expectMoneyPage, expectSpendingPage } from './helpers/ui';
+import { accountLedgerRow, activityRow, expectMoneyPage, gotoBudgetPage } from './helpers/ui';
 
 test.describe('Spending Tracker & Budget Guardrails E2E Flow', () => {
   let testEmail = '';
@@ -45,9 +45,8 @@ test.describe('Spending Tracker & Budget Guardrails E2E Flow', () => {
     const accountResponse = await accountPromise;
     expect(accountResponse.ok()).toBeTruthy();
 
-    // 1. Navigate to Spending tab
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
+    // 1. Navigate to Money -> Budget tab
+    await gotoBudgetPage(page);
 
     // 2. Open Manage Categories and add a custom category
     await page.getByTestId('spending-open-manage-categories').click();
@@ -63,12 +62,7 @@ test.describe('Spending Tracker & Budget Guardrails E2E Flow', () => {
     const categoryResponse = await categoryPromise;
     expect(categoryResponse.ok()).toBeTruthy();
 
-    // 3. Set a budget for the custom category.
-    //
-    // The "New Budget" button only renders on the Budgets tab (the
-    // /spending page is four planning tabs, and the budget action lives
-    // with the budgets). The default tab is Recurring.
-    await page.getByTestId('spending-tab-budgets').click();
+    // 3. Set a budget for the custom category directly on Money -> Budget.
     await page.getByTestId('spending-open-set-budget').click();
     await selectFromCombobox(page.getByTestId('spending-budget-category'), customCategory);
     // The budget amount field is a FormattedNumberInput (type="text")
@@ -87,9 +81,8 @@ test.describe('Spending Tracker & Budget Guardrails E2E Flow', () => {
     // it to close before clicking a tab behind it.
     await expect(page.getByTestId('spending-budget-save')).toBeHidden({ timeout: 15000 });
 
-    // Verify budget card is created & header bloat is collapsed on secondary sub-tab
-    await page.getByTestId('spending-tab-budgets').click();
-    await expect(page.locator(`text=${customCategory}`)).toBeVisible();
+    // Verify budget card is created
+    await expect(page.locator(`text=${customCategory}`).first()).toBeVisible();
 
     // The summary-cards block and the spending filter bar were removed by
     // the restructure (the planning tabs on /spending no longer carry them),
@@ -189,8 +182,7 @@ test.describe('Spending Tracker & Budget Guardrails E2E Flow', () => {
     expect(account.name).toBe(accountName);
     await expect(accountsSection.locator(`text=${accountName}`)).toBeVisible();
 
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
+    await gotoBudgetPage(page);
 
     // The header's quick-add navigates to /money?new=1, which opens the
     // transaction modal once the page has navigated. Wait for the modal

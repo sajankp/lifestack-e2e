@@ -452,9 +452,10 @@ test.describe('Investing Orders E2E Flow', () => {
     expect(parseFloat(items[3].amount)).toBe(10000.0);
     expect(parseFloat(items[3].running_balance)).toBe(10000.0);
 
-    // Verify in UI: Navigate to Money Flow and drill down into the brokerage account
+    // Verify in UI: Navigate to Money -> Accounts and drill down into the brokerage account
     await page.getByTestId('nav-money').click();
     await expectMoneyPage(page);
+    await page.getByTestId('money-tab-accounts').click();
 
     // Select the brokerage account card
     await page.getByText(tlBrokerage.name).first().click();

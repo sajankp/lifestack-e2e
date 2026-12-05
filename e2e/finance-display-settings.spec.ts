@@ -23,7 +23,7 @@ test.describe('Finance Display Settings E2E Flow', () => {
     const portfolioValueLocator = page.getByTestId('dashboard-portfolio-value');
 
     // Baseline: symbol-style formatting should show '$' for USD totals.
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     await expect(portfolioValueLocator).toContainText('$');
 
     // Configure workspace display settings in Master Config.
@@ -37,9 +37,9 @@ test.describe('Finance Display Settings E2E Flow', () => {
     await page.getByRole('option', { name: 'Code first (USD 1,250.00)' }).click();
     await page.getByTestId('master-workspace-save').click();
 
-    // Verify workspace code preference is reflected on dashboard.
+    // Verify workspace code preference is reflected on Today view.
     await page.getByTestId('nav-dashboard').click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     await expect(portfolioValueLocator).toContainText('USD');
 
     // Apply user-level override back to symbol style.
@@ -53,9 +53,9 @@ test.describe('Finance Display Settings E2E Flow', () => {
     await page.getByRole('option', { name: 'Override: Symbol first' }).click();
     await page.getByTestId('master-user-save-override').click();
 
-    // Verify user override takes precedence on dashboard totals.
+    // Verify user override takes precedence on Today totals.
     await page.getByTestId('nav-dashboard').click();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
     await expect(portfolioValueLocator).toContainText('$');
   });
 });

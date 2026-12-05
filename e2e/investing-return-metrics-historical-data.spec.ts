@@ -78,7 +78,7 @@ test.describe('Investing Return Metrics & Net Worth Historical Data E2E Flow', (
     await expect(page.getByTestId('investing-xirr-overall')).toContainText('%');
 
     await expect(page.getByText('Current holdings').first()).toBeVisible();
-    await expect(page.getByText('Unrealized', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Gain on what you hold now').first()).toBeVisible();
 
     await page.getByRole('button', { name: 'Exited positions' }).click();
     await expect(page.getByText('No exited positions yet.')).toBeVisible();
@@ -100,8 +100,8 @@ test.describe('Investing Return Metrics & Net Worth Historical Data E2E Flow', (
     try {
       await fs.writeFile(csvPath, csvContent, 'utf8');
 
-      await page.click('a[href="/imports"]');
-      await expect(page.getByRole('heading', { name: 'Bulk Imports' })).toBeVisible();
+      await page.goto('/settings/data/imports');
+      await expect(page.getByRole('heading', { name: 'Import', exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'New Import' }).click();
       await page.getByTestId('imports-module-select').selectOption('finance-net-worth-history');
       await page.getByTestId('imports-file-input').setInputFiles(csvPath);

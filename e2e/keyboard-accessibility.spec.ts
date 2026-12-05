@@ -32,7 +32,7 @@ test.describe('Keyboard accessibility E2E Flow', () => {
     const todoTitle = `Keyboard task ${uniqueId.slice(0, 8)}`;
 
     await registerAndLogin(page, baseURL, credentials);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
     await tabUntilTestId(page, 'nav-todo');
     await page.keyboard.press('Enter');
@@ -92,11 +92,15 @@ test.describe('Keyboard accessibility E2E Flow', () => {
     const categoryName = `Keyboard category ${uniqueId.slice(0, 8)}`;
 
     await registerAndLogin(page, baseURL, credentials);
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
-    await tabUntilTestId(page, 'nav-spending');
+    await tabUntilTestId(page, 'nav-money');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Spending' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Money', exact: true })).toBeVisible();
+
+    await tabUntilTestId(page, 'money-tab-budget');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Budget', exact: true })).toBeVisible();
 
     await tabUntilTestId(page, 'spending-open-manage-categories');
     await page.keyboard.press('Enter');

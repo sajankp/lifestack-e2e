@@ -369,7 +369,7 @@ test.describe('Workspace isolation E2E Flow', () => {
     // The transaction list lives on /money (the Unified Activity Stream)
     // since the four-tab /spending restructure.
     await page.goto('/money');
-    await expect(page.getByRole('heading', { name: 'Money Flow & Architecture' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Money', exact: true })).toBeVisible();
     await expect(page.getByTestId('header-workspace-select')).toHaveValue(
       personalWorkspace!.public_id,
     );
