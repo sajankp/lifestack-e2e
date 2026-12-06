@@ -4,7 +4,7 @@ import type { Locator } from '@playwright/test';
 import { registerAndLogin } from './helpers/auth';
 import { triggerRecurringTransactions } from './helpers/e2e-hooks';
 import { apiV1 } from './helpers/test-helpers';
-import { expectSpendingPage, expectMoneyPage, activityRow } from './helpers/ui';
+import { expectMoneyPage, activityRow, gotoBudgetPage } from './helpers/ui';
 
 test.describe('Spending Recurring Transactions E2E Flow', () => {
   let testEmail = '';
@@ -48,15 +48,8 @@ test.describe('Spending Recurring Transactions E2E Flow', () => {
     await page.getByTestId('master-account-create').click();
     expect((await accountPromise).ok()).toBeTruthy();
 
-    // 2. Navigate to Spending and open the Add Recurring modal from the default
-    // (Transactions) tab. Since the UX-review header-bloat collapse (web PR
-    // #211), secondary tabs render a compact hero whose only action is "Add
-    // transaction" — the "Add Recurring" button exists only on the Transactions
-    // tab (the Recurring tab's empty state has "Add First Rule", but a
-    // non-empty Recurring tab has no add affordance — flagged as a follow-up
-    // gap from the header collapse).
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
+    // 2. Navigate to Money -> Budget where RecurringTab renders inline with its New Rule action
+    await gotoBudgetPage(page);
     await page.getByTestId('spending-open-add-recurring').click();
 
     // 3. Fill Recurring Rule modal
@@ -91,8 +84,7 @@ test.describe('Spending Recurring Transactions E2E Flow', () => {
     const createResponse = await createPromise;
     expect(createResponse.ok()).toBeTruthy();
 
-    // 4. Switch to the Recurring tab and verify the rule card is in the list
-    await page.getByTestId('spending-tab-recurring').click();
+    // 4. Verify the rule card is rendered in the recurring section on /money/budget
     await expect(page.locator(`text=${ruleDescription}`)).toBeVisible();
     await expect(page.locator(`text=$14.99`)).toBeVisible();
 
@@ -157,10 +149,8 @@ test.describe('Spending Recurring Transactions E2E Flow', () => {
     await expect(activityRow(page, ruleDescription)).toBeVisible();
     await expect(activityRow(page, ruleDescription)).toContainText('19.99');
 
-    // 8. Go back to Recurring tab and deactivate the rule
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
-    await page.getByTestId('spending-tab-recurring').click();
+    // 8. Go back to Budget -> Recurring section and deactivate the rule
+    await gotoBudgetPage(page);
     await page.getByTestId('spending-recurring-deactivate').first().click();
     const deactivatePromise = page.waitForResponse(
       (res) => res.url().includes('/v1/spending/recurring/') && res.request().method() === 'DELETE'
@@ -195,8 +185,7 @@ test.describe('Spending Recurring Transactions E2E Flow', () => {
     await page.getByTestId('master-account-create').click();
     expect((await accountPromise).ok()).toBeTruthy();
 
-    await page.getByTestId('nav-spending').click();
-    await expectSpendingPage(page);
+    await gotoBudgetPage(page);
     await page.getByTestId('spending-open-add-recurring').click();
     await selectFromCombobox(page.getByTestId('spending-recurring-category'), 'Food & Dining');
     await selectFromCombobox(
@@ -270,7 +259,6 @@ test.describe('Spending Recurring Transactions E2E Flow', () => {
       return diffDays === 0 ? 'Due today' : `Due in ${diffDays}d`;
     }, expectedNextDueDate);
 
-    await page.getByTestId('spending-tab-recurring').click();
     const ruleCard = page
       .locator('[data-testid^="spending-recurring-rule-"]')
       .filter({ hasText: ruleDescription });

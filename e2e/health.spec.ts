@@ -113,8 +113,8 @@ test.describe('Health Memory Flow', () => {
     await expect(page.getByText('72.4 kg')).toBeVisible();
 
     await page.getByTestId('nav-dashboard').click();
-    await expect(page.getByTestId('dashboard-briefing')).toBeVisible();
-    const healthLine = page.getByTestId('dashboard-briefing-line').filter({ hasText: 'dose' });
+    await expect(page.getByTestId('today-needs-you')).toBeVisible();
+    const healthLine = page.getByTestId('today-needs-you-line').filter({ hasText: 'dose' });
     await expect(healthLine.first()).toBeVisible();
   });
 });

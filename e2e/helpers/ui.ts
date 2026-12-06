@@ -16,21 +16,49 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Page headings rendered by `PageHero` (an `<h1>`) on the current web. */
-export const SPENDING_HEADING = 'Spending Command Center';
-export const MONEY_HEADING = 'Money Flow & Architecture';
+export const TODAY_HEADING = 'Today';
+export const BUDGET_HEADING = 'Budget';
+export const SPENDING_HEADING = 'Spending';
+export const MONEY_HEADING = 'Money';
 export const INVESTING_HEADING = 'Investing';
+export const DATA_HEADING = 'Data';
+
+export async function expectTodayPage(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: TODAY_HEADING, exact: true })).toBeVisible();
+}
+
+export async function expectBudgetPage(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: BUDGET_HEADING, exact: true })).toBeVisible();
+}
 
 /**
- * Spend planning lives on /spending. Asserts the page is the spending
- * command center rather than the removed "Spending Overview" heading.
+ * Spend planning lives under Money (`/money/budget` or `/money/spending`).
  */
 export async function expectSpendingPage(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: SPENDING_HEADING })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /^(Budget|Spending|Spending Command Center)$/ }),
+  ).toBeVisible();
+}
+
+/** Navigate via sidebar `Money` -> `Budget` tab (`/money/budget`). */
+export async function gotoBudgetPage(page: Page): Promise<void> {
+  await page.getByTestId('nav-money').click();
+  await expectMoneyPage(page);
+  await page.getByTestId('money-tab-budget').click();
+  await expectBudgetPage(page);
+}
+
+/** Navigate via sidebar `Money` -> `Spending` tab (`/money/spending`). */
+export async function gotoSpendingAnalyticsPage(page: Page): Promise<void> {
+  await page.getByTestId('nav-money').click();
+  await expectMoneyPage(page);
+  await page.getByTestId('money-tab-spending').click();
+  await expect(page.getByRole('heading', { name: SPENDING_HEADING, exact: true })).toBeVisible();
 }
 
 /** Cashflow / ledger lives on /money. */
 export async function expectMoneyPage(page: Page): Promise<void> {
-  await expect(page.getByRole('heading', { name: MONEY_HEADING })).toBeVisible();
+  await expect(page.getByRole('heading', { name: MONEY_HEADING, exact: true })).toBeVisible();
 }
 
 /** Investing lives on /portfolio; /investing redirects there. */
@@ -126,8 +154,12 @@ export async function openTransactionModal(page: Page): Promise<void> {
   await expect(page.getByTestId('transaction-amount-input')).toBeVisible();
 }
 
-/** Open the "Transfer" modal on /money. */
+/** Open the "Transfer" modal on /money (via the Add ▾ dropdown menu). */
 export async function openTransferModal(page: Page): Promise<void> {
+  const details = page.locator('details').filter({ has: page.locator('summary', { hasText: 'Add' }) }).first();
+  if ((await details.getAttribute('open')) === null) {
+    await details.locator('summary').click();
+  }
   await page.getByRole('button', { name: /^Transfer$/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Transfer Between Wallets/Accounts' })).toBeVisible();
 }

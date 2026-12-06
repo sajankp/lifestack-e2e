@@ -74,9 +74,9 @@ test.describe('Authentication and User Registration Flow', () => {
     await page.fill('input[placeholder="Password"]', testPassword);
     await page.click('button[type="submit"]');
 
-    // 6. Verify dashboard access
+    // 6. Verify Today view access
     await expect(page).toHaveURL(`${baseURL}/`, { timeout: 10000 });
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
     // 7. Log out (logout now lives inside the profile dropdown menu)
     await page.getByTestId('header-profile-menu').click();

@@ -80,10 +80,31 @@ test.describe('Investing Tax & Dates Tab E2E Spec', () => {
     // FY selector should be visible with options
     await expect(page.getByTestId('tax-fy-select')).toBeVisible();
     await page.getByTestId('tax-fy-select').click();
-    await expect(page.getByRole('option', { name: /202\d-\d\d/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /202\d-\d\d/ }).first()).toBeVisible();
   });
 
-  test('shows About this estimate info tip', async ({ page }) => {
+  test('shows About this estimate info tip once realized gains exist', async ({ page }) => {
+    const soldAt = isoDaysAgo(10);
+    await placeOrderViaApi(page, {
+      account_id: brokerageAccount.public_id,
+      order_type: 'buy',
+      symbol: 'AAPL',
+      quantity: '5',
+      price_per_unit: '100',
+      currency: 'USD',
+      occurred_at: isoDaysAgo(400),
+    });
+    await placeOrderViaApi(page, {
+      account_id: brokerageAccount.public_id,
+      order_type: 'sell',
+      symbol: 'AAPL',
+      quantity: '5',
+      price_per_unit: '150',
+      currency: 'USD',
+      occurred_at: soldAt,
+    });
+    await seedManualFxRate(page, saleMonthKey(new Date(soldAt)), '95');
+
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
     await page.getByTestId('investing-tab-tax').click();
@@ -91,12 +112,13 @@ test.describe('Investing Tax & Dates Tab E2E Spec', () => {
     await expect(page.getByLabel('About this estimate')).toBeVisible();
   });
 
-  test('shows Configure tax profile link', async ({ page }) => {
+  test('shows Tax settings link', async ({ page }) => {
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
     await page.getByTestId('investing-tab-tax').click();
 
-    await expect(page.getByText('Configure tax profile')).toBeVisible();
+    await expect(page.getByTestId('tax-settings-link')).toBeVisible();
+    await expect(page.getByTestId('tax-settings-link')).toContainText('Tax settings');
   });
 
   test('computes a long-term capital gain for a US-listed holding @smoke @critical', async ({ page }) => {

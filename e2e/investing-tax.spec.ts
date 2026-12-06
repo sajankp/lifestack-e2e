@@ -285,10 +285,8 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await page.getByTestId('investing-tab-tax').click();
 
     await expect(page.getByTestId('tax-fy-select')).toBeVisible();
-
-    // The `i` affordance on the header explains what the estimate is, and
-    // is reachable by keyboard, not only on hover.
-    await expect(page.getByLabel('About this estimate')).toBeVisible();
+    await expect(page.getByTestId('tax-settings-link')).toBeVisible();
+    await expect(page.getByTestId('tax-workings')).toBeVisible();
   });
 
   test('explains the FX rate and the marginal rate once there are gains to tax', async ({ page }) => {
@@ -320,6 +318,8 @@ test.describe('Capital Gains Tax Estimate E2E Spec', () => {
     await page.getByTestId('investing-tab-tax').click();
 
     await expect(page.getByTestId('tax-total-tax')).toBeVisible();
+    await expect(page.getByLabel('About this estimate')).toBeVisible();
+    await page.getByTestId('tax-workings').locator('summary').click();
     await expect(page.getByLabel('About the exchange rate')).toBeVisible();
     await expect(page.getByLabel('About the marginal rate')).toBeVisible();
 

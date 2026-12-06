@@ -83,8 +83,8 @@ test.describe('Data Export Module E2E Flow', () => {
   });
 
   test('should create, download, and delete an export from the UI', async ({ page }) => {
-    await page.click('a[href="/exports"]');
-    await expect(page.getByRole('heading', { name: 'Data Exports' })).toBeVisible();
+    await page.goto('/settings/data/exports');
+    await expect(page.getByRole('heading', { name: 'Export', exact: true })).toBeVisible();
 
     // Open Modal
     await page.getByRole('button', { name: 'Create Export' }).click();

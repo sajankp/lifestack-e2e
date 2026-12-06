@@ -32,7 +32,7 @@ test.describe('PWA & Offline Readiness E2E Spec', () => {
       password: 'Password123!',
     });
 
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
 
     // Simulate offline state in browser context
     await page.context().setOffline(true);

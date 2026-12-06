@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
 import { registerAndLogin } from './helpers/auth';
-import { expectSpendingPage } from './helpers/ui';
+import { expectMoneyPage } from './helpers/ui';
 
 test.describe('Responsive App Shell E2E Flow', () => {
   const testPassword = 'Password123!';
@@ -22,8 +22,8 @@ test.describe('Responsive App Shell E2E Flow', () => {
   });
 
   test('supports tablet navigation, profile menu, notifications, and logout', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByTestId('nav-mobile-open')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
+    await expect(page.getByTestId('mobile-bottom-nav')).toBeVisible();
     await expect(page.getByTestId('header-notifications')).toBeVisible();
     await expect(page.getByTestId('header-profile-menu')).toBeVisible();
 
@@ -38,11 +38,14 @@ test.describe('Responsive App Shell E2E Flow', () => {
     await expect(page.getByRole('group').getByRole('button', { name: 'Logout' })).toBeVisible();
     await page.getByTestId('header-profile-menu').click();
 
-    await page.getByTestId('nav-mobile-open').click();
-    await expect(page.getByLabel('Mobile navigation')).toContainText('Workspace');
-    await page.getByTestId('nav-spending-mobile').click();
+    await page.getByTestId('nav-money-mobile-bottom').click();
+    await expectMoneyPage(page);
 
-    await expectSpendingPage(page);
+    await page.getByRole('button', { name: 'More' }).click();
+    await expect(page.getByLabel('Mobile navigation')).toContainText('Workspace');
+    await page.getByTestId('nav-health-mobile').click();
+
+    await expect(page.getByRole('heading', { name: 'Health', exact: true })).toBeVisible();
     await expect(page.getByLabel('Mobile navigation')).toHaveClass(/-translate-x-full/);
 
     await page.getByTestId('header-profile-menu').click();

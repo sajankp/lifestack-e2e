@@ -3,7 +3,7 @@
 This repository contains the standalone Playwright-based end-to-end integration test suite for the Lifestack platform. It runs automated user flows against an isolated multi-container staging environment.
 
 Current verified inventory: `npx playwright test --list` discovers
-**80 tests across 33 spec files**.
+**107 tests across 36 spec files**.
 
 
 ## Architecture
@@ -85,10 +85,11 @@ Two additional pieces of tooling support recording a reviewer-facing demo video,
   ```bash
   docker compose -f docker-compose.e2e.yml -f docker-compose.demo.yml up -d --build
   ```
-- **`scripts/record-demo.mjs`**: drives a scripted guided tour (dashboard -> spending -> imports -> investing -> workspace/master config) with on-screen captions and records it as a video via Playwright's `chromium` launcher. Run after the demo-enabled stack is up:
+- **`scripts/record-demo.mjs`**: drives a scripted guided tour (`Today` -> `Money Activity` -> `Budget & Recurring` -> `Spending Analytics` -> `Validated Imports` -> `Investments` -> `Settings`) with on-screen captions and records it as a video via Playwright's `chromium` launcher. Run after the demo-enabled stack is up:
   ```bash
   node scripts/record-demo.mjs [output-dir]
   ```
+- **`demo/lifestack-demo.mp4`**: committed H.264 screencast encoded from the recorded run (`ffmpeg`).
 
 ---
 
@@ -143,9 +144,8 @@ A weekly cleanup workflow (`.github/workflows/cleanup-artifacts.yml`) removes st
 - **`e2e/finance-display-settings.spec.ts`**: Workspace currency-code display followed by a user-level symbol override applied to dashboard totals.
 - **`e2e/guided-empty-states.spec.ts`**: First-run empty states and primary actions across core modules.
 - **`e2e/keyboard-accessibility.spec.ts`**: Keyboard-only navigation through the sidebar, Todo creation/completion, and the Spending category modal.
-- **`e2e/notifications-summaries.spec.ts`**: Weekly summary notification rendering/read-state, and notification/summary isolation across workspace switches.
-- **`e2e/spending-kpis.spec.ts`** `@smoke`: Custom financial KPI creation with a target, breach detection against logged spend, surfacing on the dashboard card, and deletion.
-- **`e2e/statement-reconciliation.spec.ts`** `@smoke`: Bank statement CSV import against a wallet account and matching an unmatched statement line to an existing transaction.
+- **`e2e/notifications-summaries.spec.ts`**: Weekly summary notification rendering/read-state, Settings weekly-summary cadence access, and notification + weekly-summary isolation across workspace switches.
+- **`e2e/imports-smoke.spec.ts`** `@smoke`: Import validation and commit for a spending import, plus rolling back a completed import from the UI.
 - **`e2e/investing-dividends-corporate-actions.spec.ts`** `@smoke`: Recording and deleting a dividend/income entry, and recording and deleting a stock split corporate action.
 - **`e2e/investing-return-metrics-historical-data.spec.ts`**: Investing return metrics panel (open/exited position toggle) and Net Worth historical-data backfill import + deletion.
 - **`e2e/health.spec.ts`** `@smoke`: Medication creation, late/missed/pending dose handling, dose/weight logging, and briefing integration.
@@ -153,7 +153,6 @@ A weekly cleanup workflow (`.github/workflows/cleanup-artifacts.yml`) removes st
 - **`e2e/performance-caching.spec.ts`**: ETag/304 behavior, transfer pagination bounds, and optimistic cache removal.
 - **`e2e/pwa-offline.spec.ts`**: Web manifest and authenticated offline-state behavior.
 - **`e2e/spending-analytics.spec.ts`**: Category palette and savings-rate analytics.
-- **`e2e/weekly-summaries.spec.ts`**: Summary stale indicator and bounded movement rendering.
 
 The capture suite also covers spec-093's find -> confirm -> update transaction
 flow. MCP spec-094 is API-contract tested; it does not yet have a browser E2E
