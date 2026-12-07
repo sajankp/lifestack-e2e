@@ -289,6 +289,27 @@ test.describe('Investing Analytics E2E Spec', () => {
     await expect(themeCard.getByTestId('theme-row-US-equities')).toContainText('$5,000.00');
     await expect(themeCard.getByTestId('theme-untagged')).toContainText('$5,000.00');
 
+    // Theme vs Sector info popover
+    await page.getByTestId('theme-split-info-trigger').click();
+    await expect(page.getByText('Theme Split vs Sectors')).toBeVisible();
+    await expect(page.getByText(/custom thesis tags on holdings/i)).toBeVisible();
+
+    // Company hover/click popover with Sector/Country + Settings link
+    await expect(page.getByRole('heading', { name: 'Exposure (Look-through)' })).toBeVisible();
+    const msftTrigger = page
+      .locator('[data-testid^="exposure-company-trigger-"]')
+      .filter({ hasText: 'MSFT' })
+      .first();
+    await msftTrigger.click();
+    const companyPopover = page.locator('[data-testid^="exposure-company-popover-"]');
+    await expect(companyPopover).toBeVisible();
+    await expect(companyPopover).toContainText('Microsoft Corp');
+    await expect(companyPopover).toContainText('Technology');
+    await expect(companyPopover).toContainText('United States');
+    await companyPopover.getByRole('link', { name: /Edit company in Settings/i }).click();
+    await expect(page).toHaveURL(/\/settings\/instruments\?q=MSFT/);
+    await expect(page.getByTestId('master-instrument-search')).toHaveValue('MSFT');
+
     expect(legacyReportRequests).toEqual([]);
   });
 });
