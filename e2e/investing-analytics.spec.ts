@@ -160,19 +160,17 @@ test.describe('Investing Analytics E2E Spec', () => {
         weight: string;
       }>,
     ) => {
-      const res = await page.request.post(
-        `${apiV1()}/investing/instruments/${instrumentId}/constituents`,
-        {
-          headers: await csrfHeaders(page),
-          data: {
-            as_of_date: today,
-            source: 'e2e-seed',
-            fetched_at: fetchedAt,
-            constituents,
-          },
+      const res = await page.request.post(`${apiV1()}/e2e/constituent-snapshots`, {
+        headers: await csrfHeaders(page),
+        data: {
+          instrument_public_id: instrumentId,
+          as_of_date: today,
+          source: 'e2e-seed',
+          fetched_at: fetchedAt,
+          constituents,
         },
-      );
-      expect(res.status(), `Constituent upsert failed: ${await res.text()}`).toBe(201);
+      });
+      expect(res.status(), `Constituent seed failed: ${await res.text()}`).toBe(200);
     };
 
     await seedConstituents(usEtf.public_id, [
@@ -230,7 +228,7 @@ test.describe('Investing Analytics E2E Spec', () => {
     expect(usHolding).toBeTruthy();
     expect(asiaHolding).toBeTruthy();
 
-    const pricesRes = await page.request.post(`${apiV1()}/investing/prices`, {
+    const pricesRes = await page.request.post(`${apiV1()}/e2e/holding-prices`, {
       headers: await csrfHeaders(page),
       data: {
         price_date: today,
@@ -240,7 +238,7 @@ test.describe('Investing Analytics E2E Spec', () => {
         ],
       },
     });
-    expect(pricesRes.status(), `Price submit failed: ${await pricesRes.text()}`).toBe(201);
+    expect(pricesRes.status(), `Price seed failed: ${await pricesRes.text()}`).toBe(200);
 
     const themeRes = await page.request.put(`${apiV1()}/investing/holdings/theme-tags`, {
       headers: await csrfHeaders(page),

@@ -60,13 +60,14 @@ test.describe('Investing Return Metrics & Net Worth Historical Data E2E Flow', (
       headers: await csrfHeaders(page),
     });
     const holding = (await holdingsRes.json()).items.find((h: { symbol: string }) => h.symbol === 'MSFT');
-    await page.request.post(`${apiV1()}/investing/prices`, {
+    const priceRes = await page.request.post(`${apiV1()}/e2e/holding-prices`, {
       headers: await csrfHeaders(page),
       data: {
         price_date: new Date().toISOString().slice(0, 10),
         prices: [{ holding_public_id: holding.public_id, unit_price: '120.00' }],
       },
     });
+    expect(priceRes.status(), `Price seed failed: ${await priceRes.text()}`).toBe(200);
 
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
