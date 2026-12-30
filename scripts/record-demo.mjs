@@ -186,7 +186,7 @@ async function seedDemoData(context) {
       .filter((h) => closes[h.symbol])
       .map((h) => ({ holding_public_id: h.public_id, unit_price: closes[h.symbol][day] }));
     if (prices.length > 0) {
-      await apiCall(context, 'POST', '/investing/prices', {
+      await apiCall(context, 'POST', '/e2e/holding-prices', {
         price_date: daysAgo(day === 'yesterday' ? 1 : 0).slice(0, 10),
         prices,
       });
