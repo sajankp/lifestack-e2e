@@ -33,8 +33,17 @@ test('Money shows the first seeded Activity row above the fold on a phone', asyn
   await page.getByTestId('nav-money-mobile-bottom').click();
   const row = page.getByText('Synthetic phone-first activity', { exact: true });
   await expect(row).toBeVisible();
-  const box = await row.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.y + box!.height).toBeLessThanOrEqual(784); // 60px bottom navigation remains unobstructed.
+  for (const viewport of [
+    { width: 390, height: 844, bottomClearance: 60 },
+    { width: 820, height: 900, bottomClearance: 0 },
+    { width: 1440, height: 900, bottomClearance: 0 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const box = await row.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height - viewport.bottomClearance);
+  }
 });
