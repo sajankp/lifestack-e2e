@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { registerAndLogin } from './helpers/auth';
 import {
   createBrokerageAccount,
@@ -10,6 +10,19 @@ import {
   type Account,
 } from './helpers/test-helpers';
 import { expectInvestingPage, expectMoneyPage } from './helpers/ui';
+
+async function expectHoldingDetails(page: Page, symbol: string, quantity: string, averageCost: string) {
+  await page.getByTestId('investing-tab-holdings').click();
+  await page.getByRole('button', { name: `Actions for ${symbol}`, exact: true }).click();
+  await page.getByRole('button', { name: 'View details', exact: true }).click();
+
+  const dialog = page.getByRole('dialog', { name: `Trade History — ${symbol}`, exact: false });
+  const evidence = dialog.locator('dl[aria-label="Holding evidence"]');
+  const value = (label: string) =>
+    evidence.locator('div').filter({ has: page.getByText(label, { exact: true }) }).locator('dd');
+  await expect(value('Quantity')).toHaveText(quantity);
+  await expect(value('Average cost')).toHaveText(`${averageCost} per unit`);
+}
 
 test.describe('Investing Orders E2E Flow', () => {
   let testEmail: string;
@@ -104,11 +117,7 @@ test.describe('Investing Orders E2E Flow', () => {
     await page.getByTestId('order-submit').click();
     await orderPromise;
 
-    // Verify Holdings tab shows qty=15 and avg_cost≈$156.67
-    await page.getByTestId('investing-tab-holdings').click();
-    const holdingRows = page.locator('[data-testid*="investing-holding-row"]');
-    await expect(holdingRows.filter({ hasText: 'AAPL' })).toContainText('15');
-    await expect(holdingRows.filter({ hasText: 'AAPL' })).toContainText('156.67');
+    await expectHoldingDetails(page, 'AAPL', '15', '$156.67');
   });
 
   test('should place a sell order and verify realized gain/loss', async ({ page }) => {
@@ -149,11 +158,7 @@ test.describe('Investing Orders E2E Flow', () => {
     await page.getByTestId('investing-tab-orders').click();
     await expect(page.getByTestId('investing-orders-table')).toContainText('90');
 
-    // Holdings: qty=7, avg_cost still $150
-    await page.getByTestId('investing-tab-holdings').click();
-    const holdingRow = page.locator('[data-testid*="investing-holding-row"]').filter({ hasText: 'AAPL' });
-    await expect(holdingRow).toContainText('7');
-    await expect(holdingRow).toContainText('150');
+    await expectHoldingDetails(page, 'AAPL', '7', '$150.00');
   });
 
   test('should apply FIFO lot consumption on a sell spanning two buy lots', async ({ page }) => {
@@ -198,10 +203,7 @@ test.describe('Investing Orders E2E Flow', () => {
     await page.getByTestId('investing-tab-orders').click();
     await expect(page.getByTestId('investing-orders-table')).toContainText('1,750');
 
-    await page.getByTestId('investing-tab-holdings').click();
-    const holdingRow = page.locator('[data-testid*="investing-holding-row"]').filter({ hasText: 'GOOG' });
-    await expect(holdingRow).toContainText('5');
-    await expect(holdingRow).toContainText('200');
+    await expectHoldingDetails(page, 'GOOG', '5', '$200.00');
   });
 
   test('should reject buy order when insufficient cash', async ({ page }) => {
@@ -269,11 +271,7 @@ test.describe('Investing Orders E2E Flow', () => {
     const deleteRes = await deletePromise;
     expect(deleteRes.ok()).toBeTruthy();
 
-    // Verify holdings tab shows qty=10, avg_cost=$150 (back to first buy only)
-    await page.getByTestId('investing-tab-holdings').click();
-    const holdingRow = page.locator('[data-testid*="investing-holding-row"]').filter({ hasText: 'AAPL' });
-    await expect(holdingRow).toContainText('10');
-    await expect(holdingRow).toContainText('150');
+    await expectHoldingDetails(page, 'AAPL', '10', '$150.00');
   });
 
   test('should show trade history for a holding', async ({ page }) => {
