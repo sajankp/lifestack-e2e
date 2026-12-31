@@ -97,6 +97,20 @@ test.describe('Investing Navigation Tabs E2E Spec', () => {
     await expect(page.getByTestId('tax-empty-state')).toBeVisible();
   });
 
+  test('Investment tabs remain navigable at phone, tablet and desktop widths', async ({ page }) => {
+    await page.getByTestId('nav-portfolio').click();
+    await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();
+
+    for (const width of [390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const tab of ['orders', 'performance', 'exposure', 'tax', 'holdings']) {
+        const trigger = page.getByTestId(`investing-tab-${tab}`);
+        await trigger.click();
+        await expect(trigger).toHaveAttribute('data-state', 'active');
+      }
+    }
+  });
+
   test('tab strip is sticky and stays visible on scroll', async ({ page }) => {
     await page.getByTestId('nav-portfolio').click();
     await expect(page.getByRole('heading', { name: 'Investing' })).toBeVisible();

@@ -302,6 +302,9 @@ test.describe('Investing Orders E2E Flow', () => {
     const holdingRow = page.locator('[data-testid*="investing-holding-row"]').filter({ hasText: 'MSFT' });
     const holdingId = await holdingRow.getAttribute('data-testid').then((id) => id?.replace('investing-holding-row-', ''));
     await page.getByTestId(`investing-holding-trade-history-${holdingId}`).click();
+    const holdingEvidence = page.locator('dl[aria-label="Holding evidence"]');
+    await expect(holdingEvidence).toContainText('Average cost');
+    await expect(holdingEvidence).toContainText('No stored price · valued at cost');
 
     // Should show 2 orders in the trade history modal, scoped to this holding's
     // full order history (not capped by the main Orders tab's pagination).

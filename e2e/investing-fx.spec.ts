@@ -46,14 +46,14 @@ async function submitCurrentPrice(page: Page, symbol: string, unitPrice: string)
     throw new Error(`Holding for symbol ${symbol} should exist`);
   }
 
-  const priceRes = await page.request.post(`${apiV1()}/investing/prices`, {
+  const priceRes = await page.request.post(`${apiV1()}/e2e/holding-prices`, {
     headers: await csrfHeaders(page),
     data: {
       price_date: new Date().toISOString().slice(0, 10),
       prices: [{ holding_public_id: holding.public_id, unit_price: unitPrice }],
     },
   });
-  expect(priceRes.status(), `Price submission failed: ${await priceRes.text()}`).toBe(201);
+  expect(priceRes.status(), `Price seed failed: ${await priceRes.text()}`).toBe(200);
 }
 
 test.describe('Investing Portfolio & FX Triangulation E2E Flow', () => {
