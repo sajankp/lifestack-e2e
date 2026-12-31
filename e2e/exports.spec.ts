@@ -85,6 +85,7 @@ test.describe('Data Export Module E2E Flow', () => {
   test('should create, download, and delete an export from the UI', async ({ page }) => {
     await page.goto('/settings/data/exports');
     await expect(page.getByRole('heading', { name: 'Export', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Export scope' })).toContainText('not a database backup');
 
     // Open Modal
     await page.getByRole('button', { name: 'Create Export' }).click();
